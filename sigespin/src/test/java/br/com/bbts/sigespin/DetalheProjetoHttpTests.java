@@ -213,6 +213,23 @@ class DetalheProjetoHttpTests {
     }
 
     @Test
+    void recomendacoesENotificacoesTrazemNomesETituloParaQuemNaoConsultaUsuarios() throws Exception {
+        JsonNode rec = api(HttpMethod.GET, "/api/recomendacoes/" + recomendacao, tDem, null, 200);
+        assertEquals("esp", rec.get("autor").get("nome").asText());
+        assertEquals("ESPECIALISTA", rec.get("autor").get("perfil").asText());
+        assertEquals("dem", rec.get("destinatario").get("nome").asText());
+        assertEquals("Triagem automática de chamados", rec.get("projeto").get("titulo").asText());
+        assertEquals(dem, rec.get("destinatarioId").asLong(), "os ids continuam na resposta");
+        assertEquals("esp", api(HttpMethod.GET, "/api/recomendacoes", tDem, null, 200)
+                .get("conteudo").get(0).get("autor").get("nome").asText());
+
+        JsonNode notificacao = api(HttpMethod.GET, "/api/notificacoes", tDem, null, 200).get("conteudo").get(0);
+        assertEquals(projeto, notificacao.get("projetoId").asLong());
+        assertEquals("Triagem automática de chamados", notificacao.get("projetoTitulo").asText());
+        assertEquals("esp", notificacao.get("autor").get("nome").asText());
+    }
+
+    @Test
     void projetoInexistenteResponde404EVisitanteSemTokenResponde401() throws Exception {
         assertEquals("RECURSO_NAO_ENCONTRADO",
                 api(HttpMethod.GET, "/api/projetos/999999", tDem, null, 404).get("codigo").asText());

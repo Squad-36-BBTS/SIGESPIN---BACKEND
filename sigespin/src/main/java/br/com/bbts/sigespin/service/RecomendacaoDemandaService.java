@@ -1,5 +1,6 @@
 package br.com.bbts.sigespin.service;
 
+import br.com.bbts.sigespin.dto.projeto.UsuarioResumoResponse;
 import br.com.bbts.sigespin.dto.demanda.RegistrarDemandaRequest;
 import br.com.bbts.sigespin.dto.gestao.*;
 import br.com.bbts.sigespin.model.entity.*;
@@ -135,6 +136,9 @@ public class RecomendacaoDemandaService {
         return new RecomendacaoRegistradaResponse(recomendacao.getId(), recomendacao.getAutor().getId(),
                 recomendacao.getDestinatario().getId(), recomendacao.getTitulo(), recomendacao.getDescricao(),
                 recomendacao.getStatus(), recomendacao.getProjeto() == null ? null : recomendacao.getProjeto().getId(),
-                recomendacao.getCriadoEm(), recomendacao.getEncerradoEm(), recomendacao.getJustificativaEncerramento());
+                recomendacao.getCriadoEm(), recomendacao.getEncerradoEm(), recomendacao.getJustificativaEncerramento(),
+                UsuarioResumoResponse.de(recomendacao.getAutor()), UsuarioResumoResponse.de(recomendacao.getDestinatario()),
+                recomendacao.getProjeto() == null ? null : new RecomendacaoRegistradaResponse.ProjetoResumo(
+                        recomendacao.getProjeto().getId(), recomendacao.getProjeto().getTitulo()));
     }
 }
