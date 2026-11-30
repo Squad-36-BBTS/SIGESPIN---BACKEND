@@ -31,9 +31,12 @@ public class AvaliacaoTrlService {
     private final UsuarioAtualService usuarioAtual;
     private final EvidenciasDocumentoService documentos;
     private final EntityManager em;
+    private final AvaliacaoRadarService radar;
 
     public AvaliacaoTrlService(ProjetoRepository projetos, AvaliacaoTrlRepository avaliacoes,
-            UsuarioAtualService usuarioAtual, EvidenciasDocumentoService documentos, EntityManager em) {
+            UsuarioAtualService usuarioAtual, EvidenciasDocumentoService documentos, EntityManager em,
+            AvaliacaoRadarService radar) {
+        this.radar = radar;
         this.projetos = projetos;
         this.avaliacoes = avaliacoes;
         this.usuarioAtual = usuarioAtual;
@@ -94,6 +97,10 @@ public class AvaliacaoTrlService {
     public AvaliacaoTrlResponse registrarAvaliacao(@NotNull @Positive Long projetoId,
             @NotNull @Valid AvaliacaoTrlRequest request, Long autorId) {
         var registro = registrar(projetoId, new RegistrarAvaliacaoTrlRequest(request.nivel(), request.justificativa(), request.evidenciasIds()));
-        return AvaliacaoTrlResponse.de(avaliacoes.findById(registro.id()).orElseThrow());
+        var avaliacao = avaliacoes.findById(registro.id()).orElseThrow();
+        if (request.radar() != null) {
+            radar.gravar(avaliacao.getProjeto(), request.radar(), null);
+        }
+        return AvaliacaoTrlResponse.de(avaliacao);
     }
 }
