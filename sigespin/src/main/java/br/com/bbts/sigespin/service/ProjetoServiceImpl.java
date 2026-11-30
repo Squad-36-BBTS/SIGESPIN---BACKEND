@@ -96,7 +96,7 @@ public class ProjetoServiceImpl implements ProjetoService {
         // A etapa, arena e autoria iniciais são atribuídas pelo caso de uso de cadastro.
         var criada = demandas.registrar(new RegistrarDemandaRequest(request.titulo(), request.descricaoDor(),
                 request.areaDemandanteId(), request.origem(), request.acaoMobilizacaoId(),
-                request.trlInicialDeclarado(), request.hipoteseSolucao()));
+                request.trlInicialDeclarado(), request.hipoteseSolucao(), request.radarInicial()));
         return ProjetoDetalheResponse.de(projetos.findById(criada.id()).orElseThrow());
     }
 }

@@ -1,5 +1,6 @@
 package br.com.bbts.sigespin.service;
 
+import br.com.bbts.sigespin.model.enums.TipoLeituraRadar;
 import br.com.bbts.sigespin.dto.demanda.DemandaRegistradaResponse;
 import br.com.bbts.sigespin.dto.demanda.RegistrarDemandaRequest;
 import br.com.bbts.sigespin.model.entity.AcaoMobilizacao;
@@ -26,13 +27,16 @@ public class DemandaService {
     private final EtapaKanbanRepository etapas;
     private final AcaoMobilizacaoRepository acoes;
     private final UsuarioAtualService usuarioAtual;
+    private final AvaliacaoRadarService radar;
 
     public DemandaService(ProjetoRepository projetos, EtapaKanbanRepository etapas,
-                          AcaoMobilizacaoRepository acoes, UsuarioAtualService usuarioAtual) {
+                          AcaoMobilizacaoRepository acoes, UsuarioAtualService usuarioAtual,
+                          AvaliacaoRadarService radar) {
         this.projetos = projetos;
         this.etapas = etapas;
         this.acoes = acoes;
         this.usuarioAtual = usuarioAtual;
+        this.radar = radar;
     }
 
     /**
@@ -72,6 +76,9 @@ public class DemandaService {
                 ? null : entrada.hipoteseSolucao().strip());
         // Flush antecipa violações de integridade; commit ainda depende do fim da transação.
         projetos.saveAndFlush(projeto);
+        if (entrada.radarInicial() != null) {
+            radar.gravar(projeto, entrada.radarInicial(), TipoLeituraRadar.INICIAL);
+        }
         return new DemandaRegistradaResponse(projeto.getId(), projeto.getTitulo(), demandante.getId(),
                 projeto.getOrigem(), acao == null ? null : acao.getId(), etapa.getId(),
                 projeto.getTrlAtual(), projeto.getCriadoEm());
