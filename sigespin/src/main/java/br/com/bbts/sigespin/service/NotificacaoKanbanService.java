@@ -1,5 +1,6 @@
 package br.com.bbts.sigespin.service;
 
+import br.com.bbts.sigespin.dto.projeto.UsuarioResumoResponse;
 import br.com.bbts.sigespin.dto.kanban.NotificacaoKanbanResponse;
 import br.com.bbts.sigespin.repository.kanban.NotificacaoKanbanRepository;
 import br.com.bbts.sigespin.security.UsuarioAtualService;
@@ -31,6 +32,8 @@ public class NotificacaoKanbanService {
         var ordem = Sort.by(Sort.Direction.DESC, "criadaEm", "id");
         return notificacoes.findAll(PageRequest.of(pagina, tamanho, ordem)).map(n ->
                 new NotificacaoKanbanResponse(n.getId(), n.getMovimentacao().getId(),
-                        n.getMovimentacao().getProjeto().getId(), n.getMensagem(), n.getCriadaEm()));
+                        n.getMovimentacao().getProjeto().getId(), n.getMensagem(), n.getCriadaEm(),
+                        n.getMovimentacao().getProjeto().getTitulo(),
+                        UsuarioResumoResponse.de(n.getMovimentacao().getAutor())));
     }
 }

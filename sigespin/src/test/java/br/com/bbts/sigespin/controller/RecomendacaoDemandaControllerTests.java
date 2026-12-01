@@ -43,6 +43,9 @@ class RecomendacaoDemandaControllerTests {
                 null,
                 LocalDateTime.now(),
                 null,
+                null,
+                null,
+                null,
                 null
         );
 
