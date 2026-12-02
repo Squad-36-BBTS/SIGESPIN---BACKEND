@@ -238,7 +238,7 @@ public class DetalheProjetoService {
         r.put("hipoteseSolucao", "Hipótese de solução");
         r.put("arena", "Arena");
         r.put("potencialLeiDoBem", "Potencial de Lei do Bem");
-        r.put("dispendioEstimado", "Dispêndio estimado (R$)");
+        r.put("dispendioEstimado", "Dispêndio estimado");
         r.put("demandanteId", "Demandante responsável");
         r.put("analistaResponsavelId", "Analista responsável");
         r.put("etapaId", "Etapa");
@@ -292,10 +292,21 @@ public class DetalheProjetoService {
             case "arena" -> ARENAS.getOrDefault(texto, texto);
             case "areaDemandanteId" -> AREAS.getOrDefault(texto, texto);
             case "potencialLeiDoBem", "arquivado" -> Boolean.parseBoolean(texto) ? "Sim" : "Não";
+            case "dispendioEstimado" -> moeda(texto);
             case "demandanteId", "analistaResponsavelId" -> nome(br.com.bbts.sigespin.model.entity.Usuario.class, texto);
             case "etapaId" -> nome(br.com.bbts.sigespin.model.entity.EtapaKanban.class, texto);
             default -> texto;
         };
+    }
+
+    /** "80000" vira "R$ 80.000,00", no formato brasileiro. */
+    private static String moeda(String valor) {
+        try {
+            return java.text.NumberFormat.getCurrencyInstance(java.util.Locale.of("pt", "BR"))
+                    .format(new java.math.BigDecimal(valor)).replace('\u00a0', ' ');
+        } catch (NumberFormatException ignorado) {
+            return valor;
+        }
     }
 
     private String nome(Class<?> entidade, String id) {

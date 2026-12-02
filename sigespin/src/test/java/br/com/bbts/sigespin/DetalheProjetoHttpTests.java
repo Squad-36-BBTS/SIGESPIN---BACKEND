@@ -251,12 +251,13 @@ class DetalheProjetoHttpTests {
         java.util.Map<String, String[]> campos = new java.util.HashMap<>();
         edicao.get("alteracoes").forEach(a -> campos.put(a.get("campo").asText(),
                 new String[] {a.get("anterior").asText(), a.get("atual").asText()}));
-        assertEquals(java.util.Set.of("Arena", "Potencial de Lei do Bem", "Dispêndio estimado (R$)", "Analista responsável"),
+        assertEquals(java.util.Set.of("Arena", "Potencial de Lei do Bem", "Dispêndio estimado", "Analista responsável"),
                 campos.keySet(), "só os campos que mudaram, sem dados, versão ou datas");
         assertEquals("A definir", campos.get("Arena")[0]);
         assertEquals("Eficiência operacional", campos.get("Arena")[1]);
         assertEquals("Sim", campos.get("Potencial de Lei do Bem")[1]);
-        assertEquals("—", campos.get("Dispêndio estimado (R$)")[0]);
+        assertEquals("—", campos.get("Dispêndio estimado")[0]);
+        assertEquals("R$ 45.000,00", campos.get("Dispêndio estimado")[1]);
         assertEquals("—", campos.get("Analista responsável")[0]);
         assertEquals("ana", campos.get("Analista responsável")[1], "nome no lugar do id");
     }
