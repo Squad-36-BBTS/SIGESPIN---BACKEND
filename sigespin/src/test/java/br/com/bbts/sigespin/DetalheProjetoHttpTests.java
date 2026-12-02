@@ -230,6 +230,38 @@ class DetalheProjetoHttpTests {
     }
 
     @Test
+    void historicoDeGestaoMostraCadaCampoAlteradoComRotuloEValorLegivel() throws Exception {
+        String base = "/api/projetos/" + projeto;
+        long versao = api(HttpMethod.GET, base, tEsp, null, 200).get("versao").asLong();
+        Map<String, Object> dados = new java.util.HashMap<>();
+        dados.put("titulo", "Triagem automática de chamados");
+        dados.put("descricaoDor", "Dor fictícia de teste");
+        dados.put("areaDemandanteId", 1);
+        dados.put("hipoteseSolucao", "Classificador de texto");
+        dados.put("arena", "EFICIENCIA_OPERACIONAL");
+        dados.put("potencialLeiDoBem", true);
+        dados.put("dispendioEstimado", 45000);
+        dados.put("demandanteId", dem);
+        dados.put("analistaResponsavelId", ana);
+        api(HttpMethod.PUT, base, tEsp, Map.of("dados", dados, "versao", versao,
+                "justificativa", "Arena definida após o parecer"), 200);
+
+        JsonNode historico = api(HttpMethod.GET, base, tAna, null, 200).get("historicoGestao");
+        JsonNode edicao = historico.get(historico.size() - 1);
+        java.util.Map<String, String[]> campos = new java.util.HashMap<>();
+        edicao.get("alteracoes").forEach(a -> campos.put(a.get("campo").asText(),
+                new String[] {a.get("anterior").asText(), a.get("atual").asText()}));
+        assertEquals(java.util.Set.of("Arena", "Potencial de Lei do Bem", "Dispêndio estimado (R$)", "Analista responsável"),
+                campos.keySet(), "só os campos que mudaram, sem dados, versão ou datas");
+        assertEquals("A definir", campos.get("Arena")[0]);
+        assertEquals("Eficiência operacional", campos.get("Arena")[1]);
+        assertEquals("Sim", campos.get("Potencial de Lei do Bem")[1]);
+        assertEquals("—", campos.get("Dispêndio estimado (R$)")[0]);
+        assertEquals("—", campos.get("Analista responsável")[0]);
+        assertEquals("ana", campos.get("Analista responsável")[1], "nome no lugar do id");
+    }
+
+    @Test
     void projetoInexistenteResponde404EVisitanteSemTokenResponde401() throws Exception {
         assertEquals("RECURSO_NAO_ENCONTRADO",
                 api(HttpMethod.GET, "/api/projetos/999999", tDem, null, 404).get("codigo").asText());

@@ -227,19 +227,86 @@ public class DetalheProjetoService {
                 "/api/projetos/" + e.getProjeto().getId() + "/evidencias/" + e.getId() + "/conteudo");
     }
 
-    private static List<AlteracaoCampo> alteracoes(Map<String, Object> anterior, Map<String, Object> atual) {
-        Map<String, Object> antes = anterior == null ? Map.of() : anterior;
-        Map<String, Object> depois = atual == null ? Map.of() : atual;
-        Set<String> campos = new LinkedHashSet<>(antes.keySet());
-        campos.addAll(depois.keySet());
-        return campos.stream()
-                .filter(c -> !Objects.equals(antes.get(c), depois.get(c)))
-                .map(c -> new AlteracaoCampo(c, texto(antes.get(c)), texto(depois.get(c))))
+    /** Rótulos dos campos do retrato do projeto, na ordem em que aparecem; os demais são internos e ficam de fora. */
+    private static final Map<String, String> ROTULOS = rotulos();
+
+    private static Map<String, String> rotulos() {
+        Map<String, String> r = new java.util.LinkedHashMap<>();
+        r.put("titulo", "Título");
+        r.put("descricaoDor", "Descrição da dor");
+        r.put("areaDemandanteId", "Área demandante");
+        r.put("hipoteseSolucao", "Hipótese de solução");
+        r.put("arena", "Arena");
+        r.put("potencialLeiDoBem", "Potencial de Lei do Bem");
+        r.put("dispendioEstimado", "Dispêndio estimado (R$)");
+        r.put("demandanteId", "Demandante responsável");
+        r.put("analistaResponsavelId", "Analista responsável");
+        r.put("etapaId", "Etapa");
+        r.put("trlAtual", "TRL");
+        r.put("arquivado", "Arquivado");
+        r.put("motivoArquivamento", "Motivo do arquivamento");
+        return r;
+    }
+
+    private static final Map<String, String> ARENAS = Map.of(
+            "EFICIENCIA_OPERACIONAL", "Eficiência operacional",
+            "NEGOCIOS_DIGITAIS", "Negócios digitais",
+            "SEGURANCA_INTEGRADA", "Segurança integrada",
+            "A_DEFINIR", "A definir");
+
+    private static final Map<String, String> AREAS = Map.of(
+            "1", "DIOPE", "2", "DINEG", "3", "DISEG", "4", "DITEC", "5", "DIPES");
+
+    /**
+     * Compara o retrato anterior e o atual campo a campo. O retrato guarda os dados cadastrais aninhados
+     * em "dados": eles são trazidos para o primeiro nível, com rótulos e valores legíveis (nomes no lugar de ids).
+     */
+    private List<AlteracaoCampo> alteracoes(Map<String, Object> anterior, Map<String, Object> atual) {
+        Map<String, Object> antes = achatar(anterior);
+        Map<String, Object> depois = achatar(atual);
+        return ROTULOS.entrySet().stream()
+                .filter(c -> !Objects.equals(antes.get(c.getKey()), depois.get(c.getKey())))
+                .map(c -> new AlteracaoCampo(c.getValue(), legivel(c.getKey(), antes.get(c.getKey())),
+                        legivel(c.getKey(), depois.get(c.getKey()))))
                 .toList();
     }
 
-    private static String texto(Object valor) {
-        return valor == null ? "" : String.valueOf(valor);
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> achatar(Map<String, Object> retrato) {
+        Map<String, Object> plano = new java.util.HashMap<>();
+        if (retrato == null) return plano;
+        retrato.forEach((chave, valor) -> {
+            if (valor instanceof Map<?, ?> aninhado) {
+                ((Map<String, Object>) aninhado).forEach(plano::put);
+            } else {
+                plano.put(chave, valor);
+            }
+        });
+        return plano;
+    }
+
+    private String legivel(String campo, Object valor) {
+        if (valor == null || "".equals(valor)) return "—";
+        String texto = String.valueOf(valor);
+        return switch (campo) {
+            case "arena" -> ARENAS.getOrDefault(texto, texto);
+            case "areaDemandanteId" -> AREAS.getOrDefault(texto, texto);
+            case "potencialLeiDoBem", "arquivado" -> Boolean.parseBoolean(texto) ? "Sim" : "Não";
+            case "demandanteId", "analistaResponsavelId" -> nome(br.com.bbts.sigespin.model.entity.Usuario.class, texto);
+            case "etapaId" -> nome(br.com.bbts.sigespin.model.entity.EtapaKanban.class, texto);
+            default -> texto;
+        };
+    }
+
+    private String nome(Class<?> entidade, String id) {
+        try {
+            Object achado = em.find(entidade, Long.valueOf(id));
+            if (achado instanceof br.com.bbts.sigespin.model.entity.Usuario usuario) return usuario.getNome();
+            if (achado instanceof br.com.bbts.sigespin.model.entity.EtapaKanban etapa) return etapa.getNome();
+        } catch (NumberFormatException ignorado) {
+            // valor fora do formato esperado: mostra como está
+        }
+        return id;
     }
 
     private <T> List<T> lista(String jpql, Class<T> tipo, Long id) {
