@@ -35,7 +35,7 @@ jobs:
         run: |
           # Até 10 tentativas de 30 s: cobre o tempo de acordar (~3 min) se o serviço já tiver dormido.
           for tentativa in $(seq 1 10); do
-            status=$(curl -s -o resposta.txt -w "%{http_code}" --max-time 30 "$HEALTH_URL" || echo "000")
+            status=$(curl -s -o resposta.txt -w "%{http_code}" --max-time 30 "$HEALTH_URL" || true)
             echo "Tentativa $tentativa: HTTP $status $(head -c 120 resposta.txt 2>/dev/null)"
             if [ "$status" = "200" ] && grep -q '"UP"' resposta.txt; then
               echo "API acordada."
