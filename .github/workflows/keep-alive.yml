@@ -15,7 +15,9 @@ name: Manter API acordada
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # Minutos fora da virada da hora: o GitHub atrasa e descarta mais execuções
+    # agendadas perto do minuto 0, quando a fila está mais cheia.
+    - cron: "4,14,24,34,44,54 * * * *"
   workflow_dispatch:
 
 permissions: {}
