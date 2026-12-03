@@ -1,0 +1,47 @@
+# Mantém a API do Render acordada.
+# No plano gratuito, o Render desliga o serviço depois de 15 minutos sem tráfego,
+# e a primeira requisição seguinte leva cerca de 3 minutos para responder.
+# Este workflow chama o health check a cada 10 minutos para evitar isso.
+#
+# Observações:
+# - O GitHub pode atrasar ou pular execuções agendadas em horários de pico;
+#   por isso o intervalo é de 10 minutos, com folga em relação aos 15 do Render.
+# - Workflows agendados só rodam a partir da branch padrão (main).
+# - Em repositórios públicos, o GitHub desativa agendamentos depois de 60 dias
+#   sem atividade no repositório; basta reativar na aba Actions.
+# - Para desligar, use "Disable workflow" na aba Actions ou apague este arquivo.
+
+name: Manter API acordada
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      HEALTH_URL: https://sigespin-backend.onrender.com/actuator/health
+    steps:
+      - name: Chamar o health check
+        run: |
+          # Até 10 tentativas de 30 s: cobre o tempo de acordar (~3 min) se o serviço já tiver dormido.
+          for tentativa in $(seq 1 10); do
+            status=$(curl -s -o resposta.txt -w "%{http_code}" --max-time 30 "$HEALTH_URL" || echo "000")
+            echo "Tentativa $tentativa: HTTP $status $(head -c 120 resposta.txt 2>/dev/null)"
+            if [ "$status" = "200" ] && grep -q '"UP"' resposta.txt; then
+              echo "API acordada."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::A API não respondeu UP depois de 10 tentativas."
+          exit 1
